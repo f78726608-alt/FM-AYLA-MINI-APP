@@ -60,3 +60,17 @@ create policy "Anyone can view active products" on public.products
 -- No public write/read policies are granted for orders, reviews, or promo codes.
 -- Implement authenticated server routes and strict admin checks before exposing them.
 -- Use Supabase service-role credentials only in server-side code, never in browser code.
+
+
+-- Storage buckets used by the server-side upload routes.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('product-images', 'product-images', true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('payment-receipts', 'payment-receipts', false, 5242880, array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Storage access is intentionally not granted to anonymous clients.
+-- Uploads are performed only by server routes after admin/Telegram validation.
