@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 
 function telegramUser(initData: string, token: string) {
+  if (initData.length > 8192) return null;
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
   if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) return null;
@@ -60,8 +61,14 @@ export async function POST(request: NextRequest) {
   const path = `${user.id}/${orderId}-${crypto.randomUUID()}.${ext}`;
   const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(path, fileBytes, { contentType: file.type, upsert: false });
   if (uploadError) return NextResponse.json({ error: "Chekni yuklab bo‘lmadi. Storage sozlamasini tekshiring." }, { status: 500 });
-  const { error: updateError } = await supabase.from("orders").update({ receipt_url: path, status: "payment_review" }).eq("id", orderId).eq("telegram_user_id", String(user.id));
-  if (updateError) return NextResponse.json({ error: "Chek yuklandi, lekin buyurtma yangilanmadi" }, { status: 500 });
+  const { data: updatedOrder, error: updateError } = await supabase.from("orders")
+    .update({ receipt_url: path, status: "payment_review" })
+    .eq("id", orderId).eq("telegram_user_id", String(user.id)).eq("status", "pending")
+    .select("id").maybeSingle();
+  if (updateError || !updatedOrder) {
+    await supabase.storage.from("payment-receipts").remove([path]);
+    return NextResponse.json({ error: "Buyurtma holati o‘zgargan yoki chekni qabul qilib bo‘lmadi. Buyurtmalarni yangilang." }, { status: 409 });
+  }
 
   const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (adminChatId) {
