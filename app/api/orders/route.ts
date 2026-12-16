@@ -83,19 +83,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Mahsulotlardan biri topilmadi" }, { status: 400 });
   }
 
+  const productById = new Map(products.map(product => [product.id, product]));
   const normalizedItems = [];
   let total = 0;
-  for (const product of products) {
-    const quantity = quantities.get(product.id) || 0;
-    if (!product.active || product.stock < quantity) {
-      return NextResponse.json({ error: `${product.name}: omborda yetarli mahsulot yo‘q` }, { status: 409 });
+  for (const [productId, quantity] of quantities) {
+    const product = productById.get(productId);
+    if (!product || !product.active || product.stock < quantity) {
+      return NextResponse.json({ error: `${product?.name || "Mahsulot"}: omborda yetarli mahsulot yo‘q` }, { status: 409 });
     }
-    const requested = body.items!.find(item => item.productId === product.id);
-    if (product.sizes?.length && (!requested?.size || !product.sizes.includes(requested.size))) {
+  }
+  for (const requested of body.items!) {
+    const product = productById.get(requested.productId);
+    if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 400 });
+    if (product.sizes?.length && (!requested.size || !product.sizes.includes(requested.size))) {
       return NextResponse.json({ error: `${product.name}: o‘lchamni tanlang` }, { status: 400 });
     }
-    total += Number(product.price_uzs) * quantity;
-    normalizedItems.push({ product_id: product.id, name: product.name, unit_price_uzs: Number(product.price_uzs), quantity, size: requested?.size || null });
+    total += Number(product.price_uzs) * requested.quantity;
+    normalizedItems.push({
+      product_id: product.id,
+      name: product.name,
+      unit_price_uzs: Number(product.price_uzs),
+      quantity: requested.quantity,
+      size: requested.size || null,
+    });
   }
   if (body.promoCode !== undefined && typeof body.promoCode !== "string") {
     return NextResponse.json({ error: "Promo-kod formati noto‘g‘ri" }, { status: 400 });
