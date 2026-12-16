@@ -4,6 +4,7 @@ import { createAdminCookie, verifyAdminPassword } from "@/lib/admin-auth";
 export async function POST(request: NextRequest) {
   let body: { password?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   if (typeof body.password !== "string" || body.password.length < 1 || body.password.length > 200) {
     return NextResponse.json({ error: "Parolni kiriting" }, { status: 400 });
   }
