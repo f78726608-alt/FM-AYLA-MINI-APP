@@ -25,8 +25,10 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 
 ### Server va ma’lumotlar bazasi
 - Supabase RLS va server tomonda service-role ishlatish.
-- Buyurtma yozish va ombor sonini kamaytirish bitta atomik SQL funksiyasida.
+- Buyurtma yozish va ombor sonini kamaytirish bitta atomik SQL funksiyasida; SQL darajasida miqdor va summa tekshiruvi.
+- Buyurtma holatlari faqat ruxsat etilgan ketma-ketlikda o‘zgaradi.
 - Buyurtmani ruxsat etilgan bosqichlarda bekor qilganda ombor zaxirasini tranzaksiyada qaytarish.
+- Yuklangan chek va mahsulot rasmlarining fayl imzosi tekshiriladi; chek ombor yo‘li mijoz API javobida berilmaydi.
 - Telegram orqali admin buyurtma xabarnomasi (chat ID sozlanganda).
 - To‘lov cheklari uchun private Storage bucket.
 
