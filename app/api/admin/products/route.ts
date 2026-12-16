@@ -76,6 +76,7 @@ export async function DELETE(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
   let body: { id?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id)) return NextResponse.json({ error: "Mahsulot ID noto‘g‘ri" }, { status: 400 });
   const { error } = await supabase.from("products").update({ active: false }).eq("id", body.id);
   if (error) return NextResponse.json({ error: "Mahsulotni yashirib bo‘lmadi" }, { status: 500 });
