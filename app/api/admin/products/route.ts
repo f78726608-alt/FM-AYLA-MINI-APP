@@ -29,11 +29,13 @@ export async function POST(request: NextRequest) {
   const category = body.category?.trim();
   const price = body.price_uzs;
   const stock = body.stock ?? 0;
-  if (!name || name.length > 120 || !category || category.length > 80 ||
+  if (typeof body.name !== "string" || !name || name.length > 120 ||
+      typeof body.category !== "string" || !category || category.length > 80 ||
+      (body.description !== undefined && (typeof body.description !== "string" || body.description.length > 2000)) ||
       !Number.isSafeInteger(price) || (price as number) < 0 ||
       !Number.isInteger(stock) || stock < 0 || stock > 100000 ||
-      (body.sizes && (!Array.isArray(body.sizes) || body.sizes.length > 30 || body.sizes.some(s => typeof s !== "string" || s.length > 20))) ||
-      (body.image_urls && (!Array.isArray(body.image_urls) || body.image_urls.length > 8 || body.image_urls.some(u => typeof u !== "string" || !/^https:\/\//i.test(u))))) {
+      (body.sizes !== undefined && (!Array.isArray(body.sizes) || body.sizes.length > 30 || body.sizes.some(s => typeof s !== "string" || s.length > 20))) ||
+      (body.image_urls !== undefined && (!Array.isArray(body.image_urls) || body.image_urls.length > 8 || body.image_urls.some(u => typeof u !== "string" || !/^https:\/\//i.test(u))))) {
     return NextResponse.json({ error: "Mahsulot ma’lumotlarini tekshiring" }, { status: 400 });
   }
   const { data, error } = await supabase.from("products").insert({
@@ -52,12 +54,12 @@ export async function PATCH(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id)) return NextResponse.json({ error: "Mahsulot ID noto‘g‘ri" }, { status: 400 });
   const patch: Record<string, unknown> = {};
-  if (body.name !== undefined) { if (!body.name.trim() || body.name.length > 120) return NextResponse.json({ error: "Nomi noto‘g‘ri" }, { status: 400 }); patch.name = body.name.trim(); }
-  if (body.description !== undefined) patch.description = body.description.slice(0, 2000);
+  if (body.name !== undefined) { if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 120) return NextResponse.json({ error: "Nomi noto‘g‘ri" }, { status: 400 }); patch.name = body.name.trim(); }
+  if (body.description !== undefined) { if (typeof body.description !== "string" || body.description.length > 2000) return NextResponse.json({ error: "Tavsif noto‘g‘ri" }, { status: 400 }); patch.description = body.description; }
   if (body.price_uzs !== undefined) { if (!Number.isSafeInteger(body.price_uzs) || body.price_uzs < 0) return NextResponse.json({ error: "Narx noto‘g‘ri" }, { status: 400 }); patch.price_uzs = body.price_uzs; }
-  if (body.category !== undefined) { if (!body.category.trim() || body.category.length > 80) return NextResponse.json({ error: "Kategoriya noto‘g‘ri" }, { status: 400 }); patch.category = body.category.trim(); }
+  if (body.category !== undefined) { if (typeof body.category !== "string" || !body.category.trim() || body.category.length > 80) return NextResponse.json({ error: "Kategoriya noto‘g‘ri" }, { status: 400 }); patch.category = body.category.trim(); }
   if (body.stock !== undefined) { if (!Number.isInteger(body.stock) || body.stock < 0 || body.stock > 100000) return NextResponse.json({ error: "Ombor soni noto‘g‘ri" }, { status: 400 }); patch.stock = body.stock; }
-  if (body.active !== undefined) patch.active = body.active;
+  if (body.active !== undefined) { if (typeof body.active !== "boolean") return NextResponse.json({ error: "Mahsulot holati noto‘g‘ri" }, { status: 400 }); patch.active = body.active; }
   if (body.sizes !== undefined) { if (!Array.isArray(body.sizes) || body.sizes.length > 30 || body.sizes.some(s => typeof s !== "string" || s.length > 20)) return NextResponse.json({ error: "O‘lchamlar noto‘g‘ri" }, { status: 400 }); patch.sizes = body.sizes; }
   if (body.image_urls !== undefined) { if (!Array.isArray(body.image_urls) || body.image_urls.length > 8 || body.image_urls.some(u => typeof u !== "string" || !/^https:\/\//i.test(u))) return NextResponse.json({ error: "Rasm havolalari noto‘g‘ri" }, { status: 400 }); patch.image_urls = body.image_urls; }
   if (!Object.keys(patch).length) return NextResponse.json({ error: "Yangilash uchun maydon yo‘q" }, { status: 400 });
