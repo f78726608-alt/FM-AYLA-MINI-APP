@@ -14,9 +14,17 @@ export async function GET(request: NextRequest) {
   if (!verifyAdminSession(request)) return NextResponse.json({ error: "Ruxsat yo‘q" }, { status: 401 });
   const supabase = db();
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
-  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100);
+  const { data, error } = await supabase.from("orders")
+    .select("id,telegram_user_id,customer_name,phone,region,district,address,items,total_uzs,promo_code,discount_uzs,receipt_url,status,created_at")
+    .order("created_at", { ascending: false }).limit(100);
   if (error) return NextResponse.json({ error: "Buyurtmalarni olishda xatolik" }, { status: 500 });
-  return NextResponse.json({ orders: data ?? [] });
+  const orders = await Promise.all((data ?? []).map(async order => {
+    if (!order.receipt_url) return { ...order, receipt_signed_url: null };
+    const { data: signed } = await supabase.storage.from("payment-receipts")
+      .createSignedUrl(order.receipt_url, 10 * 60);
+    return { ...order, receipt_signed_url: signed?.signedUrl ?? null };
+  }));
+  return NextResponse.json({ orders });
 }
 
 export async function PATCH(request: NextRequest) {
