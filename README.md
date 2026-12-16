@@ -37,6 +37,7 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 1. Avval `supabase/schema.sql` faylini Supabase SQL Editor'da bajaring.
 2. Keyin `supabase/sample-products.sql` faylini ham SQL Editor'da bajaring.
 3. Katalogda 3 ta namuna mahsulot paydo bo‘ladi: qora ko‘ylak, bej kardigan va klassik shim. Narx va qoldiqni admin panelidan o‘zgartirish, rasmlarni esa telefon galereyasidan yuklash mumkin.
+4. Tekshirish uchun `supabase/verify-setup.sql` faylini bajaring. Natijadagi barcha `ok` qiymatlari `true` bo‘lishi kerak.
 
 ## Supabase sozlash
 1. Supabase loyihasi yarating.
