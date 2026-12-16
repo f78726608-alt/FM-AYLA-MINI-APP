@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   });
   const { data, error } = await supabase
     .from("orders")
-    .select("id,items,total_uzs,status,created_at,receipt_url")
+    .select("id,items,total_uzs,status,created_at")
     .eq("telegram_user_id", userId)
     .order("created_at", { ascending: false })
     .limit(50);
