@@ -1,35 +1,66 @@
 # FM AYLA Telegram Mini App
 
-Uzbek tilidagi premium ayollar kiyimlari do‘koni uchun Next.js loyihasi.
+Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Telegram Mini App SDK va Supabase asosida ishlab chiqilmoqda.
 
-## Hozir mavjud
-- Qora va oltin rangli boshlang‘ich vitrina.
-- Katalog, mahsulot kartalari, sevimlilar va vaqtinchalik savat holati.
-- Telegram Mini App SDK ulanishi.
-- Serverda Telegram `initData` imzosini tekshiruvchi endpoint: `POST /api/telegram-auth`.
-- Supabase uchun boshlang‘ich jadval va Row Level Security (RLS) sozlamalari.
+## GitHub'dagi mavjud funksiyalar
 
-## Hali bajarilmagan
-- Supabase loyihasini ulash va Storage sozlash.
-- Mahsulotlarni bazadan yuklash va admin boshqaruvi.
-- Buyurtma yaratish, chek yuklash va admin tomonidan to‘lovni tasdiqlash.
-- Buyurtma tarixi va holatini kuzatish.
-- Telegram bot orqali admin xabarnomalari.
-- Promo-kodlar va sharhlarni boshqarish.
-- Telegram bot tokeni bilan haqiqiy sinov va Vercel production deploy.
+### Mijozlar
+- Telegram initData imzosini serverda tekshirish.
+- Supabase'dan faol mahsulotlar katalogini olish.
+- Mahsulot qidiruvi va dinamik kategoriya filtrlari.
+- Sevimlilar va brauzerda saqlanadigan savat.
+- O‘lcham va miqdor bilan buyurtma yaratish.
+- Serverda narxni qayta hisoblash va promo-kodni tekshirish.
+- Buyurtmalar tarixini va holatini ko‘rish.
+- To‘lov chekini JPG, PNG, WEBP yoki PDF ko‘rinishida yuborish.
+- Yetkazib berilgan mahsulotga 1–5 yulduzli baho va sharh qoldirish.
 
-## Ishga tushirish
-1. Node.js 20 yoki undan yangisini o‘rnating.
-2. `npm install`
-3. `.env.example` faylidan `.env.local` yarating va server maxfiy sozlamalarini kiriting.
-4. `npm run dev`
+### Admin
+- HttpOnly imzolangan sessiya bilan admin kirishi.
+- Buyurtmalar holatini boshqarish.
+- Mahsulot qo‘shish, tahrirlash va katalogdan yashirish.
+- Mahsulot rasmlarini server orqali yuklash.
+- Promo-kod yaratish va faollashtirish/o‘chirish.
+
+### Server va ma’lumotlar bazasi
+- Supabase RLS va server tomonda service-role ishlatish.
+- Buyurtma yozish va ombor sonini kamaytirish bitta atomik SQL funksiyasida.
+- Telegram orqali admin buyurtma xabarnomasi (chat ID sozlanganda).
+- To‘lov cheklari uchun private Storage bucket.
+
+## Supabase sozlash
+1. Supabase loyihasi yarating.
+2. SQL Editor'da supabase/schema.sql faylini to‘liq bajaring.
+3. Storage'da product-images va payment-receipts bucketlari yaratilganini tekshiring (schema ularni yaratadi).
+4. Project URL, anon key va service role key qiymatlarini hosting muhitiga kiriting.
+
+**Muhim:** SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, admin parol xeshi va ADMIN_SESSION_SECRET faqat server muhitida saqlanadi. Ularni GitHub, frontend yoki chatga joylamang.
 
 ## Environment variables
-- `TELEGRAM_BOT_TOKEN` — faqat server muhitida.
-- `NEXT_PUBLIC_SUPABASE_URL` — Supabase URL.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — public anon key.
-- `SUPABASE_SERVICE_ROLE_KEY` — faqat serverda saqlanadi, hech qachon brauzerga berilmaydi.
+`.env.example` dagi quyidagi qiymatlar kerak:
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_ANON_KEY
+- SUPABASE_SERVICE_ROLE_KEY
+- TELEGRAM_BOT_TOKEN
+- TELEGRAM_ADMIN_CHAT_ID (ixtiyoriy, admin bildirishnomasi uchun)
+- ADMIN_PASSWORD_HASH
+- ADMIN_SESSION_SECRET
 
-Telegram auth endpoint bot token sozlanmaguncha 503 qaytaradi. Mini App ma’lumotlari serverda tekshiriladi; frontend yuborgan foydalanuvchi identifikatoriga ko‘r-ko‘rona ishonilmaydi.
+Admin paroli oddiy matn ko‘rinishida saqlanmaydi; ADMIN_PASSWORD_HASH uchun salt:hexhash formatidagi scrypt xeshi kerak. Kuchli, boshqa joyda ishlatilmagan parol tanlang.
 
-**Eslatma:** bu ishlab chiqilayotgan boshlang‘ich versiya, production uchun tayyor do‘kon emas. Maxfiy token va parollarni GitHub’ga joylamang.
+## Lokal ishga tushirish
+Node.js 20 yoki yangiroq versiya:
+```bash
+npm install
+npm run dev
+```
+
+Production build:
+```bash
+npm run build
+```
+
+## Hozirgi holat va cheklovlar
+Bu hali production'ga tayyor yakuniy xizmat emas. Supabase loyihasi va environment variables kiritilmagan, haqiqiy Telegram bot bilan end-to-end sinov hamda Vercel deploy bajarilmagan. SQL sxemasi Supabase SQL Editor'da qo‘llanmaguncha atomik buyurtma RPC ishlamaydi.
+
+Ishga tushirishdan oldin GitHub Actions build natijasini, Supabase jadvallarini, Telegram bot ruxsatlarini, cheklarni admin ko‘rishini va buyurtma holatlari oqimini to‘liq sinash zarur.
