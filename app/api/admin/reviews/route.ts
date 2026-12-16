@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.from("reviews")
     .select("id,product_id,rating,comment,created_at").order("created_at", { ascending: false }).limit(200);
   if (error) return NextResponse.json({ error: "Sharhlarni yuklab bo‘lmadi" }, { status: 500 });
-  return NextResponse.json({ reviews: data || [] });
+  return NextResponse.json({ reviews: data || [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function DELETE(request: NextRequest) {
