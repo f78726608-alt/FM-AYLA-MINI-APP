@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
   let body: {
     initData?: string; customerName?: string; phone?: string; region?: string;
-    district?: string; address?: string; items?: OrderItem[];
+    district?: string; address?: string; items?: OrderItem[]; promoCode?: string;
   };
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "So‘rov formati noto‘g‘ri" }, { status: 400 });
@@ -97,13 +97,29 @@ export async function POST(request: NextRequest) {
     total += Number(product.price_uzs) * quantity;
     normalizedItems.push({ product_id: product.id, name: product.name, unit_price_uzs: Number(product.price_uzs), quantity, size: requested?.size || null });
   }
+  let discountUzs = 0;
+  let appliedPromoCode: string | null = null;
+  if (body.promoCode !== undefined && body.promoCode.trim()) {
+    const code = body.promoCode.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return NextResponse.json({ error: "Promo-kod noto‘g‘ri" }, { status: 400 });
+    const { data: promo, error: promoError } = await supabase.from("promo_codes")
+      .select("code,discount_percent,active,expires_at").eq("code", code).eq("active", true).maybeSingle();
+    if (promoError) return NextResponse.json({ error: "Promo-kodni tekshirib bo‘lmadi" }, { status: 500 });
+    if (!promo || (promo.expires_at && new Date(promo.expires_at).getTime() <= Date.now())) {
+      return NextResponse.json({ error: "Promo-kod yaroqsiz yoki muddati tugagan" }, { status: 400 });
+    }
+    discountUzs = Math.floor(total * Number(promo.discount_percent) / 100);
+    appliedPromoCode = promo.code;
+  }
+  total -= discountUzs;
+
   if (!Number.isSafeInteger(total) || total <= 0) {
     return NextResponse.json({ error: "Buyurtma summasi noto‘g‘ri" }, { status: 400 });
   }
 
   const { data: order, error: orderError } = await supabase.from("orders").insert({
     telegram_user_id: String(user.id), customer_name: customerName, phone, region,
-    district, address, items: normalizedItems, total_uzs: total, status: "pending",
+    district, address, items: normalizedItems, total_uzs: total, promo_code: appliedPromoCode, discount_uzs: discountUzs, status: "pending",
   }).select("id,total_uzs,status").single();
   if (orderError || !order) {
     return NextResponse.json({ error: "Buyurtmani saqlashda xatolik" }, { status: 500 });
