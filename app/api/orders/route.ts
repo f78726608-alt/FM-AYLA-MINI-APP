@@ -48,11 +48,16 @@ export async function POST(request: NextRequest) {
   const user = verifyTelegram(body.initData, botToken);
   if (!user) return NextResponse.json({ error: "Telegram sessiyasi yaroqsiz yoki eskirgan" }, { status: 401 });
 
-  const customerName = body.customerName?.trim();
-  const phone = body.phone?.trim();
-  const region = body.region?.trim();
-  const district = body.district?.trim();
-  const address = body.address?.trim();
+  if (typeof body.customerName !== "string" || typeof body.phone !== "string" ||
+      typeof body.region !== "string" || typeof body.district !== "string" ||
+      typeof body.address !== "string") {
+    return NextResponse.json({ error: "Yetkazib berish ma’lumotlarini matn ko‘rinishida kiriting" }, { status: 400 });
+  }
+  const customerName = body.customerName.trim();
+  const phone = body.phone.trim();
+  const region = body.region.trim();
+  const district = body.district.trim();
+  const address = body.address.trim();
   if (!customerName || customerName.length > 120 || !phone || phone.length > 30 ||
       !region || region.length > 100 || !district || district.length > 100 ||
       !address || address.length > 500) {
