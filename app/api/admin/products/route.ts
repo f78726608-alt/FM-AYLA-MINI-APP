@@ -25,8 +25,8 @@ export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
   let body: { name?: string; description?: string; price_uzs?: number; category?: string; sizes?: string[]; stock?: number; image_urls?: string[] };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
-  const name = body.name?.trim();
-  const category = body.category?.trim();
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const category = typeof body.category === "string" ? body.category.trim() : "";
   const price = body.price_uzs;
   const stock = body.stock ?? 0;
   if (typeof body.name !== "string" || !name || name.length > 120 ||
