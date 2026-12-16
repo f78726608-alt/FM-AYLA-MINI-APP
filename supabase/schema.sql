@@ -103,8 +103,11 @@ declare
   changed integer;
   created_order public.orders%rowtype;
 begin
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 then
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
     raise exception 'invalid_items';
+  end if;
+  if p_total_uzs is null or p_total_uzs < 0 or p_discount_uzs is null or p_discount_uzs < 0 then
+    raise exception 'invalid_order_amount';
   end if;
 
   -- Lock and decrement each product; any failure rolls back the entire function.
@@ -112,6 +115,193 @@ begin
     select value from jsonb_array_elements(p_items)
     order by (value->>'product_id')
   loop
+    if coalesce(item->>'product_id','') !~* '^[0-9a-f-]{36}
+       set stock = stock - (item->>'quantity')::integer
+     where id = (item->>'product_id')::uuid
+       and active = true
+       and stock >= (item->>'quantity')::integer;
+    get diagnostics changed = row_count;
+    if changed <> 1 then
+      raise exception 'insufficient_stock:%', item->>'product_id';
+    end if;
+  end loop;
+
+  insert into public.orders (
+    telegram_user_id, customer_name, phone, region, district, address,
+    items, total_uzs, promo_code, discount_uzs, status
+  ) values (
+    p_telegram_user_id, p_customer_name, p_phone, p_region, p_district, p_address,
+    p_items, p_total_uzs, p_promo_code, p_discount_uzs, 'pending'
+  ) returning * into created_order;
+
+  return jsonb_build_object(
+    'id', created_order.id,
+    'total_uzs', created_order.total_uzs,
+    'status', created_order.status
+  );
+end;
+$$;
+
+revoke all on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) from public, anon, authenticated;
+grant execute on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) to service_role;
+
+
+-- Update order status safely; return reserved stock when an eligible order is cancelled.
+create or replace function public.admin_update_order_status(
+  p_order_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_order public.orders%rowtype;
+  item jsonb;
+begin
+  if p_status not in ('pending','payment_review','confirmed','shipped','delivered','cancelled') then
+    raise exception 'invalid_status';
+  end if;
+
+  select * into current_order
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    raise exception 'order_not_found';
+  end if;
+
+  if current_order.status = 'cancelled' and p_status <> 'cancelled' then
+    raise exception 'cancelled_order_cannot_be_reopened';
+  end if;
+
+  if current_order.status <> p_status and not (
+    (current_order.status = 'pending' and p_status in ('payment_review','cancelled')) or
+    (current_order.status = 'payment_review' and p_status in ('confirmed','cancelled')) or
+    (current_order.status = 'confirmed' and p_status in ('shipped','cancelled')) or
+    (current_order.status = 'shipped' and p_status = 'delivered')
+  ) then
+    raise exception 'invalid_order_status_transition';
+  end if;
+
+  if p_status = 'cancelled' and current_order.status <> 'cancelled' then
+    if current_order.status not in ('pending','payment_review','confirmed') then
+      raise exception 'order_cannot_be_cancelled_at_this_stage';
+    end if;
+
+    for item in select value from jsonb_array_elements(current_order.items)
+    loop
+      update public.products
+         set stock = stock + (item->>'quantity')::integer
+       where id = (item->>'product_id')::uuid;
+    end loop;
+  end if;
+
+  update public.orders set status = p_status where id = p_order_id;
+  return jsonb_build_object('id', p_order_id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_update_order_status(uuid,text) from public, anon, authenticated;
+grant execute on function public.admin_update_order_status(uuid,text) to service_role;
+
+       or coalesce(item->>'quantity','') !~ '^[0-9]+
+       set stock = stock - (item->>'quantity')::integer
+     where id = (item->>'product_id')::uuid
+       and active = true
+       and stock >= (item->>'quantity')::integer;
+    get diagnostics changed = row_count;
+    if changed <> 1 then
+      raise exception 'insufficient_stock:%', item->>'product_id';
+    end if;
+  end loop;
+
+  insert into public.orders (
+    telegram_user_id, customer_name, phone, region, district, address,
+    items, total_uzs, promo_code, discount_uzs, status
+  ) values (
+    p_telegram_user_id, p_customer_name, p_phone, p_region, p_district, p_address,
+    p_items, p_total_uzs, p_promo_code, p_discount_uzs, 'pending'
+  ) returning * into created_order;
+
+  return jsonb_build_object(
+    'id', created_order.id,
+    'total_uzs', created_order.total_uzs,
+    'status', created_order.status
+  );
+end;
+$$;
+
+revoke all on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) from public, anon, authenticated;
+grant execute on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) to service_role;
+
+
+-- Update order status safely; return reserved stock when an eligible order is cancelled.
+create or replace function public.admin_update_order_status(
+  p_order_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_order public.orders%rowtype;
+  item jsonb;
+begin
+  if p_status not in ('pending','payment_review','confirmed','shipped','delivered','cancelled') then
+    raise exception 'invalid_status';
+  end if;
+
+  select * into current_order
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    raise exception 'order_not_found';
+  end if;
+
+  if current_order.status = 'cancelled' and p_status <> 'cancelled' then
+    raise exception 'cancelled_order_cannot_be_reopened';
+  end if;
+
+  if current_order.status <> p_status and not (
+    (current_order.status = 'pending' and p_status in ('payment_review','cancelled')) or
+    (current_order.status = 'payment_review' and p_status in ('confirmed','cancelled')) or
+    (current_order.status = 'confirmed' and p_status in ('shipped','cancelled')) or
+    (current_order.status = 'shipped' and p_status = 'delivered')
+  ) then
+    raise exception 'invalid_order_status_transition';
+  end if;
+
+  if p_status = 'cancelled' and current_order.status <> 'cancelled' then
+    if current_order.status not in ('pending','payment_review','confirmed') then
+      raise exception 'order_cannot_be_cancelled_at_this_stage';
+    end if;
+
+    for item in select value from jsonb_array_elements(current_order.items)
+    loop
+      update public.products
+         set stock = stock + (item->>'quantity')::integer
+       where id = (item->>'product_id')::uuid;
+    end loop;
+  end if;
+
+  update public.orders set status = p_status where id = p_order_id;
+  return jsonb_build_object('id', p_order_id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_update_order_status(uuid,text) from public, anon, authenticated;
+grant execute on function public.admin_update_order_status(uuid,text) to service_role;
+
+       or (item->>'quantity')::integer < 1
+       or (item->>'quantity')::integer > 10 then
+      raise exception 'invalid_items';
+    end if;
+
     update public.products
        set stock = stock - (item->>'quantity')::integer
      where id = (item->>'product_id')::uuid
