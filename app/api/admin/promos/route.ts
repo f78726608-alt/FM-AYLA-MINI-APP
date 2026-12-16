@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase sozlanmagan" }, { status: 503 });
   const { data, error } = await supabase.from("promo_codes").select("id,code,discount_percent,active,expires_at").order("code");
   if (error) return NextResponse.json({ error: "Promo-kodlarni yuklab bo‘lmadi" }, { status: 500 });
-  return NextResponse.json({ promos: data || [] });
+  return NextResponse.json({ promos: data || [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function POST(request: NextRequest) {
