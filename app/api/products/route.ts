@@ -7,7 +7,7 @@ export async function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
-    return NextResponse.json({ products: [], configured: false });
+    return NextResponse.json({ products: [], configured: false }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const supabase = createClient(url, serviceKey, {
@@ -20,7 +20,7 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: "Mahsulotlarni yuklashda xatolik" }, { status: 500 });
+    return NextResponse.json({ error: "Mahsulotlarni yuklashda xatolik" }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
   const products = data ?? [];
   const productIds = products.map(product => product.id);
@@ -42,5 +42,5 @@ export async function GET() {
       rating_count: rating?.count || 0,
     };
   });
-  return NextResponse.json({ products: enriched, configured: true });
+  return NextResponse.json({ products: enriched, configured: true }, { headers: { "Cache-Control": "no-store" } });
 }
