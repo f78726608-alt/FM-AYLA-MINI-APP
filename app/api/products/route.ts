@@ -22,5 +22,25 @@ export async function GET() {
   if (error) {
     return NextResponse.json({ error: "Mahsulotlarni yuklashda xatolik" }, { status: 500 });
   }
-  return NextResponse.json({ products: data ?? [], configured: true });
+  const products = data ?? [];
+  const productIds = products.map(product => product.id);
+  const { data: ratings } = productIds.length
+    ? await supabase.from("reviews").select("product_id,rating").in("product_id", productIds)
+    : { data: [] as { product_id: string; rating: number }[] };
+  const aggregates = new Map<string, { total: number; count: number }>();
+  for (const review of ratings ?? []) {
+    const current = aggregates.get(review.product_id) || { total: 0, count: 0 };
+    current.total += review.rating;
+    current.count += 1;
+    aggregates.set(review.product_id, current);
+  }
+  const enriched = products.map(product => {
+    const rating = aggregates.get(product.id);
+    return {
+      ...product,
+      rating_average: rating ? Math.round((rating.total / rating.count) * 10) / 10 : 0,
+      rating_count: rating?.count || 0,
+    };
+  });
+  return NextResponse.json({ products: enriched, configured: true });
 }
