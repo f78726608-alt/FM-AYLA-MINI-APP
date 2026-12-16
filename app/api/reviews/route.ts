@@ -35,15 +35,15 @@ function db() {
 export async function GET(request: NextRequest) {
   const productId = request.nextUrl.searchParams.get("product_id");
   if (!productId || !/^[0-9a-f-]{36}$/i.test(productId)) {
-    return NextResponse.json({ error: "Mahsulot ID noto‘g‘ri" }, { status: 400 });
+    return NextResponse.json({ error: "Mahsulot ID noto‘g‘ri" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   const supabase = db();
-  if (!supabase) return NextResponse.json({ error: "Sharhlar xizmati sozlanmagan" }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: "Sharhlar xizmati sozlanmagan" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const { data, error } = await supabase.from("reviews")
     .select("id,rating,comment,created_at").eq("product_id", productId)
     .order("created_at", { ascending: false }).limit(100);
-  if (error) return NextResponse.json({ error: "Sharhlarni yuklab bo‘lmadi" }, { status: 500 });
-  return NextResponse.json({ ok: true, reviews: data || [] });
+  if (error) return NextResponse.json({ error: "Sharhlarni yuklab bo‘lmadi" }, { status: 500, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, reviews: data || [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
