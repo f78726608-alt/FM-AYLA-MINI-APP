@@ -12,7 +12,7 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 - Sevimlilar va brauzerda saqlanadigan savat.
 - O‘lcham va miqdor bilan buyurtma yaratish.
 - Serverda narxni qayta hisoblash va promo-kodni tekshirish.
-- Buyurtmalar tarixini va holatini ko‘rish.
+- Buyurtmalar tarixini va holatini ko‘rish, yetkazib berish bosqichlarini kuzatish.
 - To‘lov chekini JPG, PNG, WEBP yoki PDF ko‘rinishida yuborish.
 - Yetkazib berilgan mahsulotga 1–5 yulduzli baho va sharh qoldirish.
 
