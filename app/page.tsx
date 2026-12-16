@@ -257,6 +257,7 @@ export default function Home() {
       </article>)}
     </section>}
     <section className="section"><h2>Yetkazib berish</h2><p className="muted">Buyurtmalar O‘zbekiston pochtasi orqali yuboriladi. To‘lov karta orqali amalga oshiriladi va chek admin tomonidan tekshiriladi.</p></section>
+    <section className="section"><h2>Sozlamalar</h2><p className="muted">FM AYLA do‘koni va boshqaruv bo‘limi.</p><a href="/admin" className="pill" style={{ display: "inline-block", textDecoration: "none" }}>Admin panel</a></section>
     <footer className="foot">© 2026 FM AYLA. Barcha huquqlar himoyalangan.</footer>
   </main>;
 }
