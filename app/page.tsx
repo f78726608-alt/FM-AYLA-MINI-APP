@@ -118,7 +118,7 @@ export default function Home() {
       }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Buyurtma yaratilmadi");
-      setNotice("Buyurtma qabul qilindi! Raqami: " + data.order.id);
+      setNotice("Buyurtma qabul qilindi! Raqami: " + data.order.id + ". Yakuniy summa: " + money(data.order.total_uzs) + ".");
       setCart([]); setShowCheckout(false); setPromoCode(""); await loadOrders();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Buyurtmada xatolik"); }
     finally { setBusy(false); }
