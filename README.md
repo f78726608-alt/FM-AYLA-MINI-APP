@@ -29,7 +29,7 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 - Buyurtma holatlari faqat ruxsat etilgan ketma-ketlikda o‘zgaradi.
 - Buyurtmani ruxsat etilgan bosqichlarda bekor qilganda ombor zaxirasini tranzaksiyada qaytarish.
 - Yuklangan chek va mahsulot rasmlarining fayl imzosi tekshiriladi; chek ombor yo‘li mijoz API javobida berilmaydi.
-- Telegram orqali admin buyurtma xabarnomasi (chat ID sozlanganda).
+- Telegram orqali admin buyurtma xabarnomasi va buyurtma holati o‘zgarganda mijozga xabar (bot ruxsat berganida).
 - To‘lov cheklari uchun private Storage bucket.
 
 ## Supabase sozlash
