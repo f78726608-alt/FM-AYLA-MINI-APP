@@ -173,6 +173,15 @@ begin
     raise exception 'cancelled_order_cannot_be_reopened';
   end if;
 
+  if current_order.status <> p_status and not (
+    (current_order.status = 'pending' and p_status in ('payment_review','cancelled')) or
+    (current_order.status = 'payment_review' and p_status in ('confirmed','cancelled')) or
+    (current_order.status = 'confirmed' and p_status in ('shipped','cancelled')) or
+    (current_order.status = 'shipped' and p_status = 'delivered')
+  ) then
+    raise exception 'invalid_order_status_transition';
+  end if;
+
   if p_status = 'cancelled' and current_order.status <> 'cancelled' then
     if current_order.status not in ('pending','payment_review','confirmed') then
       raise exception 'order_cannot_be_cancelled_at_this_stage';
