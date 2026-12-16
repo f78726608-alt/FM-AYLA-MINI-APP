@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { verifyAdminSession } from "@/lib/admin-auth";
+
+export const runtime = "nodejs";
+
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+}
+
+export async function GET(request: NextRequest) {
+  if (!verifyAdminSession(request)) return NextResponse.json({ error: "Ruxsat yo‘q" }, { status: 401 });
+  const supabase = db();
+  if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
+  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100);
+  if (error) return NextResponse.json({ error: "Buyurtmalarni olishda xatolik" }, { status: 500 });
+  return NextResponse.json({ orders: data ?? [] });
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!verifyAdminSession(request)) return NextResponse.json({ error: "Ruxsat yo‘q" }, { status: 401 });
+  const supabase = db();
+  if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
+  let body: { id?: string; status?: string };
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  const allowed = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
+  if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id) || !body.status || !allowed.includes(body.status)) {
+    return NextResponse.json({ error: "Buyurtma yoki holat noto‘g‘ri" }, { status: 400 });
+  }
+  const { data, error } = await supabase.from("orders").update({ status: body.status }).eq("id", body.id).select("id,status").single();
+  if (error || !data) return NextResponse.json({ error: "Buyurtma holatini yangilab bo‘lmadi" }, { status: 500 });
+  return NextResponse.json({ order: data });
+}
