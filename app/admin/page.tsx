@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Order = { id: string; customer_name: string; phone: string; region: string; district: string; total_uzs: number; status: string; created_at: string };
+type Order = { id: string; customer_name: string; phone: string; region: string; district: string; address: string; items: { name: string; quantity: number; size?: string | null }[]; total_uzs: number; status: string; created_at: string; receipt_signed_url?: string | null };
 type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };
 type Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
@@ -135,7 +135,10 @@ export default function AdminPage() {
         <article key={order.id} style={{ border: "1px solid #514329", borderRadius: 12, padding: 14, marginBottom: 10 }}>
           <b>{order.customer_name}</b> · {order.phone}
           <p style={{ color: "#aaa", margin: "6px 0" }}>{order.region}, {order.district}</p>
+          <p style={{ color: "#aaa", margin: "6px 0" }}>{order.address}</p>
+          {(order.items || []).map((item, index) => <p key={index} style={{ color: "#bbb", margin: "4px 0" }}>{item.name} × {item.quantity}{item.size ? " · " + item.size : ""}</p>)}
           <p style={{ color: "#d7b56d" }}>{money(order.total_uzs)}</p>
+          {order.receipt_signed_url ? <p><a href={order.receipt_signed_url} target="_blank" rel="noreferrer" style={{ color: "#d7b56d" }}>To‘lov chekini ko‘rish (10 daqiqalik havola)</a></p> : <p style={{ color: "#888" }}>To‘lov cheki hali yuborilmagan.</p>}
           <small style={{ color: "#999" }}>{order.id}</small>
           <div style={{ marginTop: 10 }}>
             <select value={order.status} onChange={event => updateStatus(order.id, event.target.value)} style={field}>
