@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
   }
   total -= discountUzs;
 
-  if (!Number.isSafeInteger(total) || total <= 0) {
+  if (!Number.isSafeInteger(total) || total < 0) {
     return NextResponse.json({ error: "Buyurtma summasi noto‘g‘ri" }, { status: 400 });
   }
 
