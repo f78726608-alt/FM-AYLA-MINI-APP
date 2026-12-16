@@ -21,10 +21,12 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 - Mahsulot qo‘shish, tahrirlash va katalogdan yashirish.
 - Mahsulot rasmlarini server orqali yuklash.
 - Promo-kod yaratish va faollashtirish/o‘chirish.
+- Mijoz sharhlarini ko‘rish va moderator sifatida o‘chirish.
 
 ### Server va ma’lumotlar bazasi
 - Supabase RLS va server tomonda service-role ishlatish.
 - Buyurtma yozish va ombor sonini kamaytirish bitta atomik SQL funksiyasida.
+- Buyurtmani ruxsat etilgan bosqichlarda bekor qilganda ombor zaxirasini tranzaksiyada qaytarish.
 - Telegram orqali admin buyurtma xabarnomasi (chat ID sozlanganda).
 - To‘lov cheklari uchun private Storage bucket.
 
