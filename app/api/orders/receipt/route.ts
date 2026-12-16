@@ -45,5 +45,19 @@ export async function POST(request: NextRequest) {
   if (uploadError) return NextResponse.json({ error: "Chekni yuklab bo‘lmadi. Storage sozlamasini tekshiring." }, { status: 500 });
   const { error: updateError } = await supabase.from("orders").update({ receipt_url: path, status: "payment_review" }).eq("id", orderId).eq("telegram_user_id", String(user.id));
   if (updateError) return NextResponse.json({ error: "Chek yuklandi, lekin buyurtma yangilanmadi" }, { status: 500 });
+
+  const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (adminChatId) {
+    try {
+      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: adminChatId,
+          text: `💳 FM AYLA: mijoz to‘lov chekini yubordi.\\nBuyurtma: ${orderId}\\nTelegram ID: ${user.id}\\nAdmin paneldan chekni tekshiring.`,
+        }),
+      });
+    } catch { /* The receipt is stored; notification can be retried separately. */ }
+  }
   return NextResponse.json({ ok: true, status: "payment_review" });
 }
