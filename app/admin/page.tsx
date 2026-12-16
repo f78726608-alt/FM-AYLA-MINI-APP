@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Order = { id: string; customer_name: string; phone: string; region: string; district: string; total_uzs: number; status: string; created_at: string };
-type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };
+type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };\ntype Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
 const statuses = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
 const field: React.CSSProperties = { display: "block", width: "100%", boxSizing: "border-box", margin: "7px 0 14px", padding: 12, background: "#181818", color: "white", border: "1px solid #66532f", borderRadius: 8 };
@@ -14,7 +14,7 @@ export default function AdminPage() {
   const [message, setMessage] = useState("Tekshirilmoqda...");
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);\n  const [promos, setPromos] = useState<Promo[]>([]);\n  const [promoCode, setPromoCode] = useState("");\n  const [promoDiscount, setPromoDiscount] = useState("10");\n  const [promoExpiry, setPromoExpiry] = useState("");
   const [editing, setEditing] = useState<Product | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -31,7 +31,7 @@ export default function AdminPage() {
       fetch("/api/admin/products", { cache: "no-store" }),
     ]);
     if (orderResponse.ok) setOrders((await orderResponse.json()).orders || []);
-    if (productResponse.ok) setProducts((await productResponse.json()).products || []);
+    if (productResponse.ok) setProducts((await productResponse.json()).products || []);\n    const promoResponse = await fetch("/api/admin/promos", { cache: "no-store" });\n    if (promoResponse.ok) setPromos((await promoResponse.json()).promos || []);
   }
 
   async function refresh() {
@@ -58,7 +58,7 @@ export default function AdminPage() {
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
-    setAuthenticated(false); setMessage("Tizimdan chiqildi."); setOrders([]); setProducts([]);
+    setAuthenticated(false); setMessage("Tizimdan chiqildi."); setOrders([]); setProducts([]); setPromos([]);
   }
 
   async function updateStatus(id: string, status: string) {
@@ -153,6 +153,25 @@ export default function AdminPage() {
             {editing && <button type="button" onClick={resetForm} style={{ padding: 12 }}>Bekor qilish</button>}
           </div>
         </form>
+      </section>
+      <section style={{ marginTop: 30, border: "1px solid #514329", borderRadius: 14, padding: 18 }}>
+        <h3>Promo-kodlar</h3>
+        <form onSubmit={async event => {
+          event.preventDefault();
+          const response = await fetch("/api/admin/promos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: promoCode, discount_percent: Number(promoDiscount), expires_at: promoExpiry ? new Date(promoExpiry).toISOString() : null }) });
+          const data = await response.json();
+          if (!response.ok) { setMessage(data.error || "Promo-kod qo‘shilmadi"); return; }
+          setPromoCode(""); setPromoExpiry(""); setMessage("Promo-kod yaratildi."); await loadData();
+        }}>
+          <label>Promo-kod<input required maxLength={32} value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())} placeholder="AYLA10" style={field} /></label>
+          <label>Chegirma foizi<input required type="number" min="1" max="100" value={promoDiscount} onChange={e => setPromoDiscount(e.target.value)} style={field} /></label>
+          <label>Amal qilish muddati (ixtiyoriy)<input type="datetime-local" value={promoExpiry} onChange={e => setPromoExpiry(e.target.value)} style={field} /></label>
+          <button type="submit" style={{ padding: 11, background: "#d7b56d", border: 0, borderRadius: 8 }}>Promo-kod yaratish</button>
+        </form>
+        {promos.map(promo => <div key={promo.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: 10, borderBottom: "1px solid #333" }}>
+          <span><b>{promo.code}</b> · {promo.discount_percent}% · {promo.active ? "Faol" : "O‘chiq"}</span>
+          <button onClick={async () => { const response = await fetch("/api/admin/promos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: promo.id, active: !promo.active }) }); if (response.ok) await loadData(); else setMessage("Promo-kod holatini o‘zgartirib bo‘lmadi."); }} style={{ padding: 8 }}>{promo.active ? "O‘chirish" : "Yoqish"}</button>
+        </div>)}
       </section>
       <h3 style={{ marginTop: 30 }}>Mahsulotlar ({products.length})</h3>
       {products.map(product => <article key={product.id} style={{ padding: 13, borderBottom: "1px solid #333", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
