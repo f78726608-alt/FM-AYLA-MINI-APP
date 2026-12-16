@@ -1,0 +1,45 @@
+name: Deploy FM AYLA to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fm-ayla-vercel-preview
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: team_CQjIU1D853a71zCi4kR6RD94
+  VERCEL_PROJECT_ID: prj_kHuYleios0BGn6T7e2tOtZZT4Cr1
+  VERCEL_TELEMETRY_DISABLED: "1"
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Vercel CLI
+        run: npm install --global vercel@69.2.0
+
+      - name: Pull Preview settings
+        run: vercel pull --yes --environment=preview
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Preview
+        run: vercel build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Create Preview deployment
+        run: vercel deploy --prebuilt
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
