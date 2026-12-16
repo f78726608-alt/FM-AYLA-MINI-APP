@@ -79,3 +79,65 @@ on conflict (id) do update set
 
 -- Storage access is intentionally not granted to anonymous clients.
 -- Uploads are performed only by server routes after admin/Telegram validation.
+
+
+-- Atomic order creation: reserve inventory and create the order in one transaction.
+create or replace function public.create_order_with_stock(
+  p_telegram_user_id text,
+  p_customer_name text,
+  p_phone text,
+  p_region text,
+  p_district text,
+  p_address text,
+  p_items jsonb,
+  p_total_uzs bigint,
+  p_promo_code text default null,
+  p_discount_uzs bigint default 0
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  item jsonb;
+  changed integer;
+  created_order public.orders%rowtype;
+begin
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 then
+    raise exception 'invalid_items';
+  end if;
+
+  -- Lock and decrement each product; any failure rolls back the entire function.
+  for item in
+    select value from jsonb_array_elements(p_items)
+    order by (value->>'product_id')
+  loop
+    update public.products
+       set stock = stock - (item->>'quantity')::integer
+     where id = (item->>'product_id')::uuid
+       and active = true
+       and stock >= (item->>'quantity')::integer;
+    get diagnostics changed = row_count;
+    if changed <> 1 then
+      raise exception 'insufficient_stock:%', item->>'product_id';
+    end if;
+  end loop;
+
+  insert into public.orders (
+    telegram_user_id, customer_name, phone, region, district, address,
+    items, total_uzs, promo_code, discount_uzs, status
+  ) values (
+    p_telegram_user_id, p_customer_name, p_phone, p_region, p_district, p_address,
+    p_items, p_total_uzs, p_promo_code, p_discount_uzs, 'pending'
+  ) returning * into created_order;
+
+  return jsonb_build_object(
+    'id', created_order.id,
+    'total_uzs', created_order.total_uzs,
+    'status', created_order.status
+  );
+end;
+$$;
+
+revoke all on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) from public, anon, authenticated;
+grant execute on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) to service_role;
