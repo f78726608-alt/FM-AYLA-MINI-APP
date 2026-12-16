@@ -47,6 +47,7 @@ export async function PATCH(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase sozlanmagan" }, { status: 503 });
   let body: { id?: string; active?: boolean };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id) || typeof body.active !== "boolean") return NextResponse.json({ error: "Promo-kod ma’lumoti noto‘g‘ri" }, { status: 400 });
   const { data, error } = await supabase.from("promo_codes").update({ active: body.active }).eq("id", body.id).select("id,code,discount_percent,active,expires_at").single();
   if (error || !data) return NextResponse.json({ error: "Promo-kod yangilanmadi" }, { status: 500 });
