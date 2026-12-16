@@ -41,6 +41,9 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "So‘rov formati noto‘g‘ri" }, { status: 400 });
   }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
+  }
 
   if (!body.initData || typeof body.initData !== "string" || body.initData.length > 8192) {
     return NextResponse.json({ error: "Telegram akkauntini tasdiqlang" }, { status: 401 });
