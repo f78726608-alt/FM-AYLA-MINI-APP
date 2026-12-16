@@ -70,7 +70,9 @@ export default function AdminPage() {
 
   async function updateStatus(id: string, status: string) {
     const response = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
-    if (!response.ok) { setMessage("Buyurtma holatini yangilab bo‘lmadi."); return; }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { setMessage(data.error || "Buyurtma holatini yangilab bo‘lmadi."); await loadData(); return; }
+    setMessage(status === "cancelled" ? "Buyurtma bekor qilindi, ombor soni tiklandi." : "Buyurtma holati yangilandi.");
     await loadData();
   }
 
