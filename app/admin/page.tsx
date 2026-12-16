@@ -7,7 +7,14 @@ type Product = { id: string; name: string; description: string; price_uzs: numbe
 type Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
 type Review = { id: string; product_id: string; rating: number; comment: string; created_at: string };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
-const statuses = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
+const statuses: Record<string, string> = {
+  pending: "To‘lov kutilmoqda",
+  payment_review: "To‘lov tekshirilmoqda",
+  confirmed: "Tasdiqlandi",
+  shipped: "Jo‘natildi",
+  delivered: "Yetkazildi",
+  cancelled: "Bekor qilindi",
+};
 const field: React.CSSProperties = { display: "block", width: "100%", boxSizing: "border-box", margin: "7px 0 14px", padding: 12, background: "#181818", color: "white", border: "1px solid #66532f", borderRadius: 8 };
 
 export default function AdminPage() {
@@ -150,7 +157,7 @@ export default function AdminPage() {
           <small style={{ color: "#999" }}>{order.id}</small>
           <div style={{ marginTop: 10 }}>
             <select value={order.status} onChange={event => updateStatus(order.id, event.target.value)} style={field}>
-              {statuses.map(status => <option key={status} value={status}>{status}</option>)}
+              {Object.entries(statuses).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
             </select>
           </div>
         </article>
