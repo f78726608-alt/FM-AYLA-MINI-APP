@@ -65,6 +65,17 @@ export async function POST(request: NextRequest) {
   const { data: product } = await supabase.from("products").select("id").eq("id", body.productId).eq("active", true).maybeSingle();
   if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 404 });
 
+  // Only customers with a delivered order containing this product may review it.
+  const { data: deliveredOrder, error: orderLookupError } = await supabase.from("orders")
+    .select("id")
+    .eq("telegram_user_id", userId)
+    .eq("status", "delivered")
+    .contains("items", [{ product_id: body.productId }])
+    .limit(1)
+    .maybeSingle();
+  if (orderLookupError) return NextResponse.json({ error: "Buyurtmani tekshirishda xatolik" }, { status: 500 });
+  if (!deliveredOrder) return NextResponse.json({ error: "Sharh yozish uchun mahsulot yetkazib berilgan bo‘lishi kerak" }, { status: 403 });
+
   const { data, error } = await supabase.from("reviews").upsert({
     product_id: body.productId, telegram_user_id: userId,
     rating: body.rating, comment: body.comment?.trim() || "",
