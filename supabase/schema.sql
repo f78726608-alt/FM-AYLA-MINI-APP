@@ -25,6 +25,8 @@ create table if not exists public.orders (
   address text not null,
   items jsonb not null,
   total_uzs bigint not null check (total_uzs >= 0),
+  promo_code text,
+  discount_uzs bigint not null default 0 check (discount_uzs >= 0),
   receipt_url text,
   status text not null default 'pending'
     check (status in ('pending','payment_review','confirmed','shipped','delivered','cancelled')),
