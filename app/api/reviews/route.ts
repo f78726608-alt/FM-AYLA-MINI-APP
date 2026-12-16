@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "So‘rov formati noto‘g‘ri" }, { status: 400 });
   }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   if (typeof body.initData !== "string") return NextResponse.json({ error: "Telegram akkauntini tasdiqlang" }, { status: 401 });
   const userId = getTelegramUserId(body.initData, token);
   if (!userId) return NextResponse.json({ error: "Telegram sessiyasi yaroqsiz yoki eskirgan" }, { status: 401 });
