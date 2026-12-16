@@ -53,6 +53,7 @@ export async function PATCH(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
   let body: { id?: string; name?: string; description?: string; price_uzs?: number; category?: string; sizes?: string[]; stock?: number; image_urls?: string[]; active?: boolean };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id)) return NextResponse.json({ error: "Mahsulot ID noto‘g‘ri" }, { status: 400 });
   const patch: Record<string, unknown> = {};
   if (body.name !== undefined) { if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 120) return NextResponse.json({ error: "Nomi noto‘g‘ri" }, { status: 400 }); patch.name = body.name.trim(); }
