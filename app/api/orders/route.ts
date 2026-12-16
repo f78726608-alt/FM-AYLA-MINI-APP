@@ -120,12 +120,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Buyurtma summasi noto‘g‘ri" }, { status: 400 });
   }
 
-  const { data: order, error: orderError } = await supabase.from("orders").insert({
-    telegram_user_id: String(user.id), customer_name: customerName, phone, region,
-    district, address, items: normalizedItems, total_uzs: total, promo_code: appliedPromoCode, discount_uzs: discountUzs, status: "pending",
-  }).select("id,total_uzs,status").single();
+  const { data: order, error: orderError } = await supabase.rpc("create_order_with_stock", {
+    p_telegram_user_id: String(user.id),
+    p_customer_name: customerName,
+    p_phone: phone,
+    p_region: region,
+    p_district: district,
+    p_address: address,
+    p_items: normalizedItems,
+    p_total_uzs: total,
+    p_promo_code: appliedPromoCode,
+    p_discount_uzs: discountUzs,
+  });
   if (orderError || !order) {
-    return NextResponse.json({ error: "Buyurtmani saqlashda xatolik" }, { status: 500 });
+    const insufficient = orderError?.message?.includes("insufficient_stock");
+    return NextResponse.json(
+      { error: insufficient ? "Mahsulotlardan biri tugab qolgan. Savatni yangilang." : "Buyurtmani saqlashda xatolik. Ma’lumotlar bazasi funksiyasi o‘rnatilganini tekshiring." },
+      { status: insufficient ? 409 : 500 },
+    );
   }
 
   const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
