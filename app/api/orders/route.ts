@@ -97,6 +97,9 @@ export async function POST(request: NextRequest) {
     total += Number(product.price_uzs) * quantity;
     normalizedItems.push({ product_id: product.id, name: product.name, unit_price_uzs: Number(product.price_uzs), quantity, size: requested?.size || null });
   }
+  if (body.promoCode !== undefined && typeof body.promoCode !== "string") {
+    return NextResponse.json({ error: "Promo-kod formati noto‘g‘ri" }, { status: 400 });
+  }
   let discountUzs = 0;
   let appliedPromoCode: string | null = null;
   if (body.promoCode !== undefined && body.promoCode.trim()) {
