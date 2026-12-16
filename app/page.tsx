@@ -8,6 +8,7 @@ declare global {
 type Product = { id: string; name: string; description: string; price_uzs: number; image_urls: string[]; sizes: string[]; stock: number; category: string };
 type CartLine = { product: Product; quantity: number; size: string };
 type Order = { id: string; items: { name: string; quantity: number; size?: string }[]; total_uzs: number; status: string; created_at: string; receipt_url?: string | null };
+type Review = { id: string; rating: number; comment: string; created_at: string };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
 const statuses: Record<string,string> = { pending: "To‘lov kutilmoqda", payment_review: "To‘lov tekshirilmoqda", confirmed: "Tasdiqlandi", shipped: "Jo‘natildi", delivered: "Yetkazildi", cancelled: "Bekor qilindi" };
 const inputStyle: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: 12, margin: "6px 0 13px", borderRadius: 9, border: "1px solid #66532f", background: "#171717", color: "#fff" };
@@ -32,6 +33,11 @@ export default function Home() {
   const [promoCode, setPromoCode] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   useEffect(() => {
     fetch("/api/products").then(async response => {
@@ -91,6 +97,30 @@ export default function Home() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Buyurtmada xatolik"); }
     finally { setBusy(false); }
   }
+  async function openReviews(product: Product) {
+    setReviewProduct(product); setReviews([]); setReviewComment(""); setReviewRating(5);
+    try {
+      const response = await fetch("/api/reviews?product_id=" + encodeURIComponent(product.id));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Sharhlar yuklanmadi");
+      setReviews(data.reviews || []);
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Sharhlarni yuklashda xatolik"); }
+  }
+  async function submitReview(event: React.FormEvent) {
+    event.preventDefault();
+    if (!reviewProduct || !initData) { setNotice("Sharh yozish uchun Telegram ichidan kiring."); return; }
+    setReviewBusy(true);
+    try {
+      const response = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        initData, productId: reviewProduct.id, rating: reviewRating, comment: reviewComment,
+      }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Sharh yuborilmadi");
+      setReviews(current => [data.review, ...current.filter(item => item.id !== data.review.id)]);
+      setReviewComment(""); setNotice("Sharhingiz saqlandi.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Sharh yuborishda xatolik"); }
+    finally { setReviewBusy(false); }
+  }
   async function uploadReceipt(orderId: string, file?: File) {
     if (!file || !initData) return;
     const form = new FormData(); form.append("initData", initData); form.append("orderId", orderId); form.append("receipt", file);
@@ -126,10 +156,34 @@ export default function Home() {
           {product.stock <= 0 ? <p className="muted">Hozircha mavjud emas</p> : <>
             {product.sizes?.length > 0 && <select id={"size-"+product.id} style={inputStyle} defaultValue=""><option value="" disabled>O‘lchamni tanlang</option>{product.sizes.map(size=><option key={size} value={size}>{size}</option>)}</select>}
             <div className="nav"><button onClick={() => addToCart(product, product.sizes?.length ? (document.getElementById("size-"+product.id) as HTMLSelectElement)?.value || "" : "")}>Savatga</button><button onClick={() => setSaved(current => current.includes(product.id) ? current.filter(id=>id!==product.id) : [...current,product.id])}>{saved.includes(product.id) ? "♥" : "♡"}</button></div>
+            <button style={{ ...inputStyle, cursor: "pointer" }} onClick={() => openReviews(product)}>⭐ Sharhlar va reytinglar</button>
           </>}
         </article>)}
       </div>}
     </section>
+    {reviewProduct && <section className="section" style={{ border: "1px solid #66532f", borderRadius: 14, padding: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+        <h2>{reviewProduct.name} — sharhlar</h2>
+        <button onClick={() => setReviewProduct(null)}>Yopish</button>
+      </div>
+      {reviews.length === 0 ? <p className="muted">Hozircha sharh yo‘q.</p> : reviews.map(review => <article key={review.id} style={{ borderBottom: "1px solid #444", padding: "10px 0" }}>
+        <p className="gold">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>
+        <p>{review.comment || "Izoh qoldirilmagan"}</p>
+        <small className="muted">{new Date(review.created_at).toLocaleDateString("uz-UZ")}</small>
+      </article>)}
+      <form onSubmit={submitReview} style={{ marginTop: 18 }}>
+        <label>Baholash
+          <select value={reviewRating} onChange={e => setReviewRating(Number(e.target.value))} style={inputStyle}>
+            {[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5</option>)}
+          </select>
+        </label>
+        <label>Izoh (ixtiyoriy)
+          <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} maxLength={1000} placeholder="Mahsulot haqida fikringiz..." style={{ ...inputStyle, minHeight: 80 }} />
+        </label>
+        <p className="muted">Sharh faqat mahsulot yetkazib berilgandan keyin yuboriladi.</p>
+        <button className="pill" disabled={reviewBusy || !initData}>{reviewBusy ? "Yuborilmoqda..." : "Sharh yuborish"}</button>
+      </form>
+    </section>}
     {showCheckout && <section className="section" style={{ border: "1px solid #66532f", borderRadius: 14, padding: 18 }}>
       <h2>Savat va buyurtma</h2>
       {cart.length === 0 ? <p className="muted">Savat bo‘sh.</p> : cart.map((line,index)=><div key={line.product.id+line.size} style={{ display:"flex", justifyContent:"space-between", gap:10, alignItems:"center", borderBottom:"1px solid #333", padding:"10px 0" }}>
