@@ -38,6 +38,8 @@ export async function PATCH(request: NextRequest) {
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id) || !body.status || !allowed.includes(body.status)) {
     return NextResponse.json({ error: "Buyurtma yoki holat noto‘g‘ri" }, { status: 400 });
   }
+  const { data: previousOrder } = await supabase.from("orders")
+    .select("telegram_user_id,status").eq("id", body.id).maybeSingle();
   const { data, error } = await supabase.rpc("admin_update_order_status", {
     p_order_id: body.id,
     p_status: body.status,
@@ -50,6 +52,28 @@ export async function PATCH(request: NextRequest) {
       : reason.includes("invalid_order_status_transition") ? "Buyurtma holatini bu bosqichga o‘tkazib bo‘lmaydi"
       : "Buyurtma holatini yangilab bo‘lmadi. Ma’lumotlar bazasi funksiyasini tekshiring.";
     return NextResponse.json({ error: message }, { status: 409 });
+  }
+  const statusLabels: Record<string, string> = {
+    pending: "To‘lov kutilmoqda",
+    payment_review: "To‘lov tekshirilmoqda",
+    confirmed: "Buyurtmangiz tasdiqlandi",
+    shipped: "Buyurtmangiz jo‘natildi",
+    delivered: "Buyurtmangiz yetkazib berildi",
+    cancelled: "Buyurtmangiz bekor qilindi",
+  };
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  if (previousOrder?.telegram_user_id && previousOrder.status !== body.status && botToken) {
+    try {
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: previousOrder.telegram_user_id,
+          text: `FM AYLA: ${statusLabels[body.status] || "Buyurtma holati yangilandi"}.`,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch { /* Order status is saved even if Telegram notification is unavailable. */ }
   }
   return NextResponse.json({ order: data });
 }
