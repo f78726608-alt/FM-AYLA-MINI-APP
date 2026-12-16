@@ -33,6 +33,7 @@ export async function PATCH(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
   let body: { id?: string; status?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   const allowed = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id) || !body.status || !allowed.includes(body.status)) {
     return NextResponse.json({ error: "Buyurtma yoki holat noto‘g‘ri" }, { status: 400 });
