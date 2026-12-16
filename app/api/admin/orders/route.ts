@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       .createSignedUrl(order.receipt_url, 10 * 60);
     return { ...order, receipt_signed_url: signed?.signedUrl ?? null };
   }));
-  return NextResponse.json({ orders });
+  return NextResponse.json({ orders }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function PATCH(request: NextRequest) {
