@@ -11,6 +11,13 @@ type Order = { id: string; items: { name: string; quantity: number; size?: strin
 type Review = { id: string; rating: number; comment: string; created_at: string };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
 const statuses: Record<string,string> = { pending: "To‘lov kutilmoqda", payment_review: "To‘lov tekshirilmoqda", confirmed: "Tasdiqlandi", shipped: "Jo‘natildi", delivered: "Yetkazildi", cancelled: "Bekor qilindi" };
+const orderSteps = [
+  { status: "pending", label: "Buyurtma qabul qilindi" },
+  { status: "payment_review", label: "To‘lov tekshirilmoqda" },
+  { status: "confirmed", label: "Buyurtma tasdiqlandi" },
+  { status: "shipped", label: "Pochta orqali jo‘natildi" },
+  { status: "delivered", label: "Yetkazib berildi" },
+];
 const inputStyle: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: 12, margin: "6px 0 13px", borderRadius: 9, border: "1px solid #66532f", background: "#171717", color: "#fff" };
 
 export default function Home() {
@@ -236,6 +243,13 @@ export default function Home() {
       <h2>Buyurtmalarim</h2>
       {orders.length === 0 ? <p className="muted">Sizda hali buyurtmalar yo‘q.</p> : orders.map(order=><article key={order.id} style={{ borderBottom:"1px solid #444", padding:"14px 0" }}>
         <b>Buyurtma #{order.id.slice(0,8)}</b><p className="gold">{statuses[order.status] || order.status}</p>
+        {order.status === "cancelled" ? <p className="muted">Bu buyurtma bekor qilingan.</p> : <ol style={{ display: "grid", gap: 7, paddingLeft: 22, margin: "10px 0" }}>
+          {orderSteps.map((step, stepIndex) => {
+            const currentIndex = orderSteps.findIndex(item => item.status === order.status);
+            const complete = currentIndex >= stepIndex;
+            return <li key={step.status} style={{ color: complete ? "#d6b46a" : "#888" }}>{complete ? "✓ " : "○ "}{step.label}</li>;
+          })}
+        </ol>}
         <p className="muted">{new Date(order.created_at).toLocaleString("uz-UZ")}</p>
         {(order.items || []).map((item,index)=><p key={index} className="muted">{item.name} × {item.quantity} {item.size ? "("+item.size+")" : ""}</p>)}
         <b>{money(order.total_uzs)}</b>
