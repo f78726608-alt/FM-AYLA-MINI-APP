@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase server sozlamalari yo‘q" }, { status: 503 });
   const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Mahsulotlarni olishda xatolik" }, { status: 500 });
-  return NextResponse.json({ products: data ?? [] });
+  return NextResponse.json({ products: data ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function POST(request: NextRequest) {
