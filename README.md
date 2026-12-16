@@ -58,6 +58,12 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 
 Admin paroli oddiy matn ko‘rinishida saqlanmaydi; ADMIN_PASSWORD_HASH uchun salt:hexhash formatidagi scrypt xeshi kerak. Kuchli, boshqa joyda ishlatilmagan parol tanlang.
 
+Admin uchun maxfiy qiymatlarni xavfsiz yaratish (Windows PowerShell/Terminal, loyiha papkasida):
+```powershell
+node scripts/generate-admin-secrets.mjs
+```
+Skript parolni terminalda ko‘rsatmasdan qabul qiladi va `ADMIN_PASSWORD_HASH` hamda `ADMIN_SESSION_SECRET` qiymatlarini chiqaradi. Ularni faqat Vercel Project Settings → Environment Variables bo‘limiga kiriting; chatga yoki GitHub'ga yubormang.
+
 ## Lokal ishga tushirish
 Node.js 20 yoki yangiroq versiya:
 ```bash
