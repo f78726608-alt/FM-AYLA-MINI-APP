@@ -1,0 +1,4 @@
+-- FM AYLA initial database schema. Apply in Supabase SQL Editor after reviewing.
+create table if not exists public.products (id uuid primary key default gen_random_uuid(), name text not null, description text, price_uzs bigint not null check(price_uzs >= 0), image_urls text[] not null default '{}', sizes text[] not null default '{}', stock integer not null default 0, category text, active boolean not null default true, created_at timestamptz not null default now());
+create table if not exists public.orders (id uuid primary key default gen_random_uuid(), customer_name text not null, phone text not null, region text not null, district text not null, address text not null, items jsonb not null, total_uzs bigint not null, receipt_url text, status text not null default 'pending', created_at timestamptz not null default now());
+-- Enable Row Level Security and add carefully scoped policies before production use.
