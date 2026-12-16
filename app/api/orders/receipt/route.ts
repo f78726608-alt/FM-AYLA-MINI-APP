@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: adminChatId,
-          text: `💳 FM AYLA: mijoz to‘lov chekini yubordi.\\nBuyurtma: ${orderId}\\nTelegram ID: ${user.id}\\nAdmin paneldan chekni tekshiring.`,
+          text: `💳 FM AYLA: mijoz to‘lov chekini yubordi.\nBuyurtma: ${orderId}\nTelegram ID: ${user.id}\nAdmin paneldan chekni tekshiring.`,
         }),
       });
     } catch { /* The receipt is stored; notification can be retried separately. */ }
