@@ -40,6 +40,9 @@ create table if not exists public.reviews (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists reviews_one_per_user_product
+  on public.reviews(product_id, telegram_user_id);
+
 create table if not exists public.promo_codes (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
