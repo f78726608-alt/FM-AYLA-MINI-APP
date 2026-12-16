@@ -8,6 +8,7 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 - Telegram initData imzosini serverda tekshirish.
 - Supabase'dan faol mahsulotlar katalogini olish.
 - Mahsulot qidiruvi va dinamik kategoriya filtrlari.
+- Mahsulot kartalarida o‘rtacha reyting va sharhlar soni.
 - Sevimlilar va brauzerda saqlanadigan savat.
 - O‘lcham va miqdor bilan buyurtma yaratish.
 - Serverda narxni qayta hisoblash va promo-kodni tekshirish.
