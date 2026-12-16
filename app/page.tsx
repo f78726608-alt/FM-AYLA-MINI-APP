@@ -33,11 +33,28 @@ export default function Home() {
   const [promoCode, setPromoCode] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cartReady, setCartReady] = useState(false);
   const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      const storedCart = localStorage.getItem("fm-ayla-cart");
+      const storedSaved = localStorage.getItem("fm-ayla-favorites");
+      if (storedCart) setCart(JSON.parse(storedCart));
+      if (storedSaved) setSaved(JSON.parse(storedSaved));
+    } catch { /* Ignore damaged local browser storage and start with an empty cart. */ }
+    setCartReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    localStorage.setItem("fm-ayla-cart", JSON.stringify(cart));
+    localStorage.setItem("fm-ayla-favorites", JSON.stringify(saved));
+  }, [cart, saved, cartReady]);
 
   useEffect(() => {
     fetch("/api/products").then(async response => {
