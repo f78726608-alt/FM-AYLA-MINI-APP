@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 type Order = { id: string; customer_name: string; phone: string; region: string; district: string; total_uzs: number; status: string; created_at: string };
-type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };\ntype Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
+type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };
+type Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
 const statuses = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
 const field: React.CSSProperties = { display: "block", width: "100%", boxSizing: "border-box", margin: "7px 0 14px", padding: 12, background: "#181818", color: "white", border: "1px solid #66532f", borderRadius: 8 };
@@ -14,7 +15,11 @@ export default function AdminPage() {
   const [message, setMessage] = useState("Tekshirilmoqda...");
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);\n  const [promos, setPromos] = useState<Promo[]>([]);\n  const [promoCode, setPromoCode] = useState("");\n  const [promoDiscount, setPromoDiscount] = useState("10");\n  const [promoExpiry, setPromoExpiry] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoDiscount, setPromoDiscount] = useState("10");
+  const [promoExpiry, setPromoExpiry] = useState("");
   const [editing, setEditing] = useState<Product | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -31,7 +36,9 @@ export default function AdminPage() {
       fetch("/api/admin/products", { cache: "no-store" }),
     ]);
     if (orderResponse.ok) setOrders((await orderResponse.json()).orders || []);
-    if (productResponse.ok) setProducts((await productResponse.json()).products || []);\n    const promoResponse = await fetch("/api/admin/promos", { cache: "no-store" });\n    if (promoResponse.ok) setPromos((await promoResponse.json()).promos || []);
+    if (productResponse.ok) setProducts((await productResponse.json()).products || []);
+    const promoResponse = await fetch("/api/admin/promos", { cache: "no-store" });
+    if (promoResponse.ok) setPromos((await promoResponse.json()).promos || []);
   }
 
   async function refresh() {
