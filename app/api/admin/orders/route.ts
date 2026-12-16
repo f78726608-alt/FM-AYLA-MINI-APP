@@ -37,7 +37,17 @@ export async function PATCH(request: NextRequest) {
   if (!body.id || !/^[0-9a-f-]{36}$/i.test(body.id) || !body.status || !allowed.includes(body.status)) {
     return NextResponse.json({ error: "Buyurtma yoki holat noto‘g‘ri" }, { status: 400 });
   }
-  const { data, error } = await supabase.from("orders").update({ status: body.status }).eq("id", body.id).select("id,status").single();
-  if (error || !data) return NextResponse.json({ error: "Buyurtma holatini yangilab bo‘lmadi" }, { status: 500 });
+  const { data, error } = await supabase.rpc("admin_update_order_status", {
+    p_order_id: body.id,
+    p_status: body.status,
+  });
+  if (error || !data) {
+    const reason = error?.message || "";
+    const message = reason.includes("order_not_found") ? "Buyurtma topilmadi"
+      : reason.includes("cancelled_order_cannot_be_reopened") ? "Bekor qilingan buyurtmani qayta ochib bo‘lmaydi"
+      : reason.includes("order_cannot_be_cancelled_at_this_stage") ? "Jo‘natilgan yoki yetkazilgan buyurtmani bekor qilib bo‘lmaydi"
+      : "Buyurtma holatini yangilab bo‘lmadi. Ma’lumotlar bazasi funksiyasini tekshiring.";
+    return NextResponse.json({ error: message }, { status: 409 });
+  }
   return NextResponse.json({ order: data });
 }
