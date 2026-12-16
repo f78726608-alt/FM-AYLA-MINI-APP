@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Supabase sozlanmagan" }, { status: 503 });
   let body: { code?: string; discount_percent?: number; expires_at?: string | null };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "So‘rov noto‘g‘ri" }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "So‘rov ma’lumoti noto‘g‘ri" }, { status: 400 });
   const code = body.code?.trim().toUpperCase();
   if (!code || !/^[A-Z0-9_-]{3,32}$/.test(code) || !Number.isInteger(body.discount_percent) || body.discount_percent! < 1 || body.discount_percent! > 100) {
     return NextResponse.json({ error: "Kod 3–32 belgi, chegirma esa 1–100 foiz bo‘lishi kerak" }, { status: 400 });
