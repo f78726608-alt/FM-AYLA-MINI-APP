@@ -19,6 +19,18 @@ union all
 select 'payment-receipts private bucket',
   exists (select 1 from storage.buckets where id = 'payment-receipts' and public = false)
 union all
+select 'products RLS enabled',
+  (select relrowsecurity from pg_class where oid = 'public.products'::regclass)
+union all
+select 'orders RLS enabled',
+  (select relrowsecurity from pg_class where oid = 'public.orders'::regclass)
+union all
+select 'reviews RLS enabled',
+  (select relrowsecurity from pg_class where oid = 'public.reviews'::regclass)
+union all
+select 'promo_codes RLS enabled',
+  (select relrowsecurity from pg_class where oid = 'public.promo_codes'::regclass)
+union all
 select 'at least 3 sample products',
   (select count(*) >= 3 from public.products where name in (
     'Klassik qora ko''ylak', 'Yumshoq bej kardigan', 'Keng bichimli klassik shim'
