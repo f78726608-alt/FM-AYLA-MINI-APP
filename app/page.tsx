@@ -18,6 +18,8 @@ export default function Home() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [tab, setTab] = useState("Barchasi");
+  const [searchText, setSearchText] = useState("");
+  const [activeCategory, setActiveCategory] = useState("Barchasi");
   const [initData, setInitData] = useState("");
   const [telegramName, setTelegramName] = useState("");
   const [authMessage, setAuthMessage] = useState("Telegram orqali ochilmoqda...");
@@ -77,7 +79,14 @@ export default function Home() {
   }, []);
 
   const total = useMemo(() => cart.reduce((sum, line) => sum + line.product.price_uzs * line.quantity, 0), [cart]);
-  const visible = tab === "Sevimlilar" ? products.filter(p => saved.includes(p.id)) : tab === "Yangi" ? products.slice(0, 8) : products;
+  const categories = ["Barchasi", ...Array.from(new Set(products.map(product => product.category).filter(Boolean)))];
+  const visible = products.filter(product => {
+    const matchesTab = tab !== "Sevimlilar" || saved.includes(product.id);
+    const matchesCategory = activeCategory === "Barchasi" || product.category === activeCategory;
+    const query = searchText.trim().toLocaleLowerCase("uz");
+    const matchesSearch = !query || (product.name + " " + product.description + " " + product.category).toLocaleLowerCase("uz").includes(query);
+    return matchesTab && matchesCategory && matchesSearch;
+  }).slice(0, tab === "Yangi" ? 8 : undefined);
   function addToCart(product: Product, size = "") {
     if (product.sizes?.length && !size) { setNotice("Avval mahsulot o‘lchamini tanlang."); return; }
     setCart(current => {
@@ -165,6 +174,8 @@ export default function Home() {
         <div className="nav"><button onClick={() => { setShowOrders(false); setShowCheckout(false); setTab("Barchasi"); }}>Do‘kon</button><button onClick={() => setShowCheckout(true)}>Savat ({cart.reduce((s,l)=>s+l.quantity,0)})</button><button onClick={loadOrders}>Buyurtmalarim</button></div>
       </div>
       <div className="nav" style={{ marginTop: 10 }}>{["Barchasi","Yangi","Sevimlilar"].map(item => <button key={item} onClick={() => setTab(item)}>{item}</button>)}</div>
+      <input aria-label="Mahsulot qidirish" placeholder="Mahsulot qidirish..." value={searchText} onChange={e => setSearchText(e.target.value)} style={inputStyle} />
+      <div className="nav" style={{ marginTop: 6, flexWrap: "wrap" }}>{categories.map(category => <button key={category} onClick={() => setActiveCategory(category)} aria-pressed={activeCategory === category}>{category}</button>)}</div>
       {loadingProducts ? <p className="muted">Mahsulotlar yuklanmoqda...</p> : visible.length === 0 ? <p className="muted">Hozircha mahsulot yo‘q.</p> : <div className="grid" style={{ marginTop: 18 }}>
         {visible.map(product => <article className="product" key={product.id}>
           {product.image_urls?.[0] ? <img src={product.image_urls[0]} alt={product.name} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 10 }} /> : <div className="photo">FM AYLA</div>}
