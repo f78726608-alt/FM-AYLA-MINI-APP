@@ -141,3 +141,55 @@ $$;
 
 revoke all on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) from public, anon, authenticated;
 grant execute on function public.create_order_with_stock(text,text,text,text,text,text,jsonb,bigint,text,bigint) to service_role;
+
+
+-- Update order status safely; return reserved stock when an eligible order is cancelled.
+create or replace function public.admin_update_order_status(
+  p_order_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_order public.orders%rowtype;
+  item jsonb;
+begin
+  if p_status not in ('pending','payment_review','confirmed','shipped','delivered','cancelled') then
+    raise exception 'invalid_status';
+  end if;
+
+  select * into current_order
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    raise exception 'order_not_found';
+  end if;
+
+  if current_order.status = 'cancelled' and p_status <> 'cancelled' then
+    raise exception 'cancelled_order_cannot_be_reopened';
+  end if;
+
+  if p_status = 'cancelled' and current_order.status <> 'cancelled' then
+    if current_order.status not in ('pending','payment_review','confirmed') then
+      raise exception 'order_cannot_be_cancelled_at_this_stage';
+    end if;
+
+    for item in select value from jsonb_array_elements(current_order.items)
+    loop
+      update public.products
+         set stock = stock + (item->>'quantity')::integer
+       where id = (item->>'product_id')::uuid;
+    end loop;
+  end if;
+
+  update public.orders set status = p_status where id = p_order_id;
+  return jsonb_build_object('id', p_order_id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_update_order_status(uuid,text) from public, anon, authenticated;
+grant execute on function public.admin_update_order_status(uuid,text) to service_role;
