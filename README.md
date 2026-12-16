@@ -40,12 +40,14 @@ Uzbek tilidagi qora-oltin dizayndagi FM AYLA kiyim do‘koni. Ilova Next.js, Tel
 4. Tekshirish uchun `supabase/verify-setup.sql` faylini bajaring. Natijadagi barcha `ok` qiymatlari `true` bo‘lishi kerak.
 
 ## Supabase sozlash
-1. Supabase loyihasi yarating.
-2. SQL Editor'da supabase/schema.sql faylini to‘liq bajaring.
-3. Storage'da product-images va payment-receipts bucketlari yaratilganini tekshiring (schema ularni yaratadi).
-4. Project URL, anon key va service role key qiymatlarini hosting muhitiga kiriting.
+FM-AYLA uchun Supabase loyihasi allaqachon yaratildi va sozlandi:
+- Project ref: `aobnksgvcgyehbuykkly`
+- Region: `ap-south-1`
+- Jadvallar, RPC funksiyalar, RLS va ikkala Storage bucket o‘rnatilgan.
+- 3 ta namuna mahsulot qo‘shilgan.
+- `supabase/verify-setup.sql` tekshiruvining 13 bandi ham `true` qaytargan.
 
-**Muhim:** SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, admin parol xeshi va ADMIN_SESSION_SECRET faqat server muhitida saqlanadi. Ularni GitHub, frontend yoki chatga joylamang.
+Agar bazani boshqa loyiha yoki muhitda qayta tiklash kerak bo‘lsa, avval `supabase/schema.sql`, keyin `supabase/sample-products.sql` faylini bajaring.
 
 ## Environment variables
 `.env.example` dagi quyidagi qiymatlar kerak:
@@ -77,7 +79,13 @@ Production build:
 npm run build
 ```
 
-## Hozirgi holat va cheklovlar
-Bu hali production'ga tayyor yakuniy xizmat emas. Supabase loyihasi va environment variables kiritilmagan, haqiqiy Telegram bot bilan end-to-end sinov hamda Vercel deploy bajarilmagan. SQL sxemasi Supabase SQL Editor'da qo‘llanmaguncha atomik buyurtma RPC ishlamaydi.
+## Hozirgi holat va qolgan ishlar
+Supabase bazasi yaratildi, SQL sxemasi qo‘llandi va 13 ta tekshiruv muvaffaqiyatli o‘tdi. GitHub Actions build tekshiruvlari ham muvaffaqiyatli.
 
-Ishga tushirishdan oldin GitHub Actions build natijasini, Supabase jadvallarini, Telegram bot ruxsatlarini, cheklarni admin ko‘rishini va buyurtma holatlari oqimini to‘liq sinash zarur.
+Hali bajarilmagan:
+- Vercel loyihasiga GitHub repozitoriyasini ulash va production deploy.
+- Vercel server environment variables'ni xavfsiz kiritish.
+- Telegram bot tokeni va admin chat ID'ni sozlash.
+- Haqiqiy Telegram Mini App orqali buyurtma, chek, xabarnoma va admin oqimini end-to-end sinash.
+
+**Maxfiy ma'lumotlarni chat yoki GitHub'ga yubormang.** Service-role key, Telegram bot tokeni, admin xeshi va sessiya siri faqat Vercel server environment variables'da saqlanadi.
