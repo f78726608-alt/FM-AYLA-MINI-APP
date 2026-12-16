@@ -82,9 +82,11 @@ npm run build
 ## Hozirgi holat va qolgan ishlar
 Supabase bazasi yaratildi, SQL sxemasi qo‘llandi va 13 ta tekshiruv muvaffaqiyatli o‘tdi. GitHub Actions build tekshiruvlari ham muvaffaqiyatli.
 
+Vercel loyihasi yaratildi: `fm-ayla-mini-app` (`prj_kHuYleios0BGn6T7e2tOtZZT4Cr1`). Supabase URL va public anon key Production/Preview/Development muhitlariga kiritildi.
+
 Hali bajarilmagan:
-- Vercel loyihasiga GitHub repozitoriyasini ulash va production deploy.
-- Vercel server environment variables'ni xavfsiz kiritish.
+- Vercel akkauntiga GitHub Login Connection qo‘shish, so‘ng repozitoriyani ulash va production deploy (hozir GitHub login connection yo‘qligi sabab ulash rad etildi).
+- `SUPABASE_SERVICE_ROLE_KEY`, admin parol xeshi va sessiya sirini Vercel server environment variables'ga xavfsiz kiritish.
 - Telegram bot tokeni va admin chat ID'ni sozlash.
 - Haqiqiy Telegram Mini App orqali buyurtma, chek, xabarnoma va admin oqimini end-to-end sinash.
 
