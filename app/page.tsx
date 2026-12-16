@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 declare global {
   interface Window { Telegram?: { WebApp?: { initData?: string; ready?: () => void; expand?: () => void } }; }
 }
-type Product = { id: string; name: string; description: string; price_uzs: number; image_urls: string[]; sizes: string[]; stock: number; category: string };
+type Product = { id: string; name: string; description: string; price_uzs: number; image_urls: string[]; sizes: string[]; stock: number; category: string; rating_average?: number; rating_count?: number };
 type CartLine = { product: Product; quantity: number; size: string };
 type Order = { id: string; items: { name: string; quantity: number; size?: string }[]; total_uzs: number; status: string; created_at: string; receipt_url?: string | null };
 type Review = { id: string; rating: number; comment: string; created_at: string };
@@ -180,7 +180,9 @@ export default function Home() {
         {visible.map(product => <article className="product" key={product.id}>
           {product.image_urls?.[0] ? <img src={product.image_urls[0]} alt={product.name} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 10 }} /> : <div className="photo">FM AYLA</div>}
           <p className="gold">{product.category}</p><h3>{product.name}</h3>
-          <p className="muted">{product.description}</p><p className="price">{money(product.price_uzs)}</p>
+          <p className="muted">{product.description}</p>
+          {product.rating_count ? <p className="gold" aria-label={`Reyting ${product.rating_average} / 5, ${product.rating_count} ta sharh`}>★ {product.rating_average} / 5 · {product.rating_count} ta sharh</p> : <p className="muted">Hali reyting yo‘q</p>}
+          <p className="price">{money(product.price_uzs)}</p>
           {product.stock <= 0 ? <p className="muted">Hozircha mavjud emas</p> : <>
             {product.sizes?.length > 0 && <select id={"size-"+product.id} style={inputStyle} defaultValue=""><option value="" disabled>O‘lchamni tanlang</option>{product.sizes.map(size=><option key={size} value={size}>{size}</option>)}</select>}
             <div className="nav"><button onClick={() => addToCart(product, product.sizes?.length ? (document.getElementById("size-"+product.id) as HTMLSelectElement)?.value || "" : "")}>Savatga</button><button onClick={() => setSaved(current => current.includes(product.id) ? current.filter(id=>id!==product.id) : [...current,product.id])}>{saved.includes(product.id) ? "♥" : "♡"}</button></div>
