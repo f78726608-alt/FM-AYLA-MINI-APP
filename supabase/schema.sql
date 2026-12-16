@@ -47,6 +47,16 @@ create table if not exists public.reviews (
 create unique index if not exists reviews_one_per_user_product
   on public.reviews(product_id, telegram_user_id);
 
+-- Indexes for storefront sorting, customer order history, and review lookup.
+create index if not exists products_active_created_at_idx
+  on public.products(active, created_at desc);
+create index if not exists orders_telegram_created_at_idx
+  on public.orders(telegram_user_id, created_at desc);
+create index if not exists orders_created_at_idx
+  on public.orders(created_at desc);
+create index if not exists reviews_product_created_at_idx
+  on public.reviews(product_id, created_at desc);
+
 create table if not exists public.promo_codes (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
