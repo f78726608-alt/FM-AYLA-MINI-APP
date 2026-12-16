@@ -66,5 +66,5 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: "Buyurtmalarni yuklashda xatolik" }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, orders: data || [] });
+  return NextResponse.json({ ok: true, orders: data || [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
