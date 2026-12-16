@@ -46,6 +46,7 @@ export async function PATCH(request: NextRequest) {
     const message = reason.includes("order_not_found") ? "Buyurtma topilmadi"
       : reason.includes("cancelled_order_cannot_be_reopened") ? "Bekor qilingan buyurtmani qayta ochib bo‘lmaydi"
       : reason.includes("order_cannot_be_cancelled_at_this_stage") ? "Jo‘natilgan yoki yetkazilgan buyurtmani bekor qilib bo‘lmaydi"
+      : reason.includes("invalid_order_status_transition") ? "Buyurtma holatini bu bosqichga o‘tkazib bo‘lmaydi"
       : "Buyurtma holatini yangilab bo‘lmadi. Ma’lumotlar bazasi funksiyasini tekshiring.";
     return NextResponse.json({ error: message }, { status: 409 });
   }
