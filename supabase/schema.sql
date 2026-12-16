@@ -40,7 +40,7 @@ create table if not exists public.reviews (
   product_id uuid not null references public.products(id) on delete cascade,
   telegram_user_id text not null,
   rating integer not null check (rating between 1 and 5),
-  comment text not null default '',
+  comment text not null default '' check (char_length(comment) <= 1000),
   created_at timestamptz not null default now()
 );
 
