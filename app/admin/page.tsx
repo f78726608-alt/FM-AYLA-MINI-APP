@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type Order = { id: string; customer_name: string; phone: string; region: string; district: string; address: string; items: { name: string; quantity: number; size?: string | null }[]; total_uzs: number; status: string; created_at: string; receipt_signed_url?: string | null };
 type Product = { id: string; name: string; description: string; price_uzs: number; stock: number; active: boolean; category: string; sizes: string[]; image_urls: string[] };
 type Promo = { id: string; code: string; discount_percent: number; active: boolean; expires_at: string | null };
+type Review = { id: string; product_id: string; rating: number; comment: string; created_at: string };
 const money = (value: number) => new Intl.NumberFormat("uz-UZ").format(value) + " so‘m";
 const statuses = ["pending", "payment_review", "confirmed", "shipped", "delivered", "cancelled"];
 const field: React.CSSProperties = { display: "block", width: "100%", boxSizing: "border-box", margin: "7px 0 14px", padding: 12, background: "#181818", color: "white", border: "1px solid #66532f", borderRadius: 8 };
@@ -17,6 +18,7 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [promos, setPromos] = useState<Promo[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [promoCode, setPromoCode] = useState("");
   const [promoDiscount, setPromoDiscount] = useState("10");
   const [promoExpiry, setPromoExpiry] = useState("");
@@ -37,8 +39,12 @@ export default function AdminPage() {
     ]);
     if (orderResponse.ok) setOrders((await orderResponse.json()).orders || []);
     if (productResponse.ok) setProducts((await productResponse.json()).products || []);
-    const promoResponse = await fetch("/api/admin/promos", { cache: "no-store" });
+    const [promoResponse, reviewResponse] = await Promise.all([
+      fetch("/api/admin/promos", { cache: "no-store" }),
+      fetch("/api/admin/reviews", { cache: "no-store" }),
+    ]);
     if (promoResponse.ok) setPromos((await promoResponse.json()).promos || []);
+    if (reviewResponse.ok) setReviews((await reviewResponse.json()).reviews || []);
   }
 
   async function refresh() {
@@ -65,7 +71,7 @@ export default function AdminPage() {
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
-    setAuthenticated(false); setMessage("Tizimdan chiqildi."); setOrders([]); setProducts([]); setPromos([]);
+    setAuthenticated(false); setMessage("Tizimdan chiqildi."); setOrders([]); setProducts([]); setPromos([]); setReviews([]);
   }
 
   async function updateStatus(id: string, status: string) {
@@ -184,6 +190,25 @@ export default function AdminPage() {
           <span><b>{promo.code}</b> · {promo.discount_percent}% · {promo.active ? "Faol" : "O‘chiq"}</span>
           <button onClick={async () => { const response = await fetch("/api/admin/promos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: promo.id, active: !promo.active }) }); if (response.ok) await loadData(); else setMessage("Promo-kod holatini o‘zgartirib bo‘lmadi."); }} style={{ padding: 8 }}>{promo.active ? "O‘chirish" : "Yoqish"}</button>
         </div>)}
+      </section>
+      <section style={{ marginTop: 30, border: "1px solid #514329", borderRadius: 14, padding: 18 }}>
+        <h3>Mijozlar sharhlari ({reviews.length})</h3>
+        {reviews.length === 0 ? <p style={{ color: "#aaa" }}>Hozircha sharhlar yo‘q.</p> : reviews.map(review => {
+          const product = products.find(item => item.id === review.product_id);
+          return <article key={review.id} style={{ padding: 12, borderBottom: "1px solid #333" }}>
+            <b>{product?.name || "Mahsulot"}</b>
+            <p style={{ color: "#d7b56d", margin: "5px 0" }}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>
+            <p style={{ color: "#bbb" }}>{review.comment || "Izoh qoldirilmagan"}</p>
+            <small style={{ color: "#888" }}>{new Date(review.created_at).toLocaleDateString("uz-UZ")}</small>
+            <div><button onClick={async () => {
+              if (!window.confirm("Ushbu sharhni o‘chirasizmi?")) return;
+              const response = await fetch("/api/admin/reviews", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: review.id }) });
+              const data = await response.json().catch(() => ({}));
+              if (!response.ok) { setMessage(data.error || "Sharh o‘chirilmadi."); return; }
+              setMessage("Sharh o‘chirildi."); await loadData();
+            }} style={{ padding: 8, marginTop: 8 }}>Sharhni o‘chirish</button></div>
+          </article>;
+        })}
       </section>
       <h3 style={{ marginTop: 30 }}>Mahsulotlar ({products.length})</h3>
       {products.map(product => <article key={product.id} style={{ padding: 13, borderBottom: "1px solid #333", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
